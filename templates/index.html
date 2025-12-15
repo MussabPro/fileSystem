@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>File Server - {{ folder_name }}</title>
+
+    <!-- Font Awesome for icons -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+
+    <!-- Custom CSS -->
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      :root {
+        --primary-color: #4a90e2;
+        --secondary-color: #f5f7fa;
+        --text-color: #333;
+        --border-color: #e1e8ed;
+        --hover-color: #f0f4f8;
+        --shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.15);
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        background: var(--secondary-color);
+        color: var(--text-color);
+        line-height: 1.6;
+      }
+
+      /* Header */
+      .header {
+        background: white;
+        border-bottom: 1px solid var(--border-color);
+        padding: 1rem 2rem;
+        position: sticky;
+        top: 0;
+        z-index: 100;
+        box-shadow: var(--shadow);
+      }
+
+      .header-content {
+        max-width: 1400px;
+        margin: 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--primary-color);
+      }
+
+      /* Search bar */
+      .search-container {
+        flex: 1;
+        max-width: 500px;
+        position: relative;
+      }
+
+      .search-box {
+        width: 100%;
+        padding: 0.75rem 2.5rem 0.75rem 1rem;
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        font-size: 1rem;
+        transition: all 0.3s;
+      }
+
+      .search-box:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+      }
+
+      .search-icon {
+        position: absolute;
+        right: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #999;
+      }
+
+      /* Controls */
+      .controls {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      .btn {
+        padding: 0.5rem 1rem;
+        border: 1px solid var(--border-color);
+        background: white;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 0.9rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .btn:hover {
+        background: var(--hover-color);
+        border-color: var(--primary-color);
+      }
+
+      .btn.active {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+      }
+
+      /* Main container */
+      .container {
+        max-width: 1400px;
+        margin: 2rem auto;
+        padding: 0 2rem;
+      }
+
+      /* Breadcrumb */
+      .breadcrumb {
+        background: white;
+        padding: 1rem 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .breadcrumb a {
+        color: var(--primary-color);
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+
+      .breadcrumb a:hover {
+        color: #357abd;
+        text-decoration: underline;
+      }
+
+      .breadcrumb-separator {
+        color: #999;
+      }
+
+      /* Toolbar */
+      .toolbar {
+        background: white;
+        padding: 1rem 1.5rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        box-shadow: var(--shadow);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+      }
+
+      .sort-controls {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+
+      .sort-controls label {
+        font-weight: 500;
+      }
+
+      select {
+        padding: 0.5rem 2rem 0.5rem 0.75rem;
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        background: white;
+        cursor: pointer;
+        font-size: 0.9rem;
+      }
+
+      /* File grid/list */
+      .file-container {
+        background: white;
+        padding: 1.5rem;
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+      }
+
+      /* Grid view */
+      .file-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1.5rem;
+      }
+
+      .file-item-grid {
+        background: white;
+        border: 2px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1.5rem;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+        position: relative;
+      }
+
+      .file-item-grid:hover {
+        border-color: var(--primary-color);
+        box-shadow: var(--shadow-hover);
+        transform: translateY(-2px);
+      }
+
+      .file-icon-large {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        color: var(--primary-color);
+      }
+
+      .file-icon-large.folder {
+        color: #ffa500;
+      }
+
+      .file-name {
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+        word-break: break-word;
+      }
+
+      .file-meta {
+        font-size: 0.85rem;
+        color: #666;
+      }
+
+      /* List view */
+      .file-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      .file-item-list {
+        display: grid;
+        grid-template-columns: 3fr 1fr 1fr 100px;
+        align-items: center;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+
+      .file-item-list:hover {
+        background: var(--hover-color);
+      }
+
+      .file-item-list:last-child {
+        border-bottom: none;
+      }
+
+      .file-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      .file-icon {
+        font-size: 1.5rem;
+        min-width: 1.5rem;
+        color: var(--primary-color);
+      }
+
+      .file-icon.folder {
+        color: #ffa500;
+      }
+
+      .file-actions {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+      }
+
+      .action-btn {
+        padding: 0.25rem 0.5rem;
+        border: 1px solid var(--border-color);
+        background: white;
+        border-radius: 4px;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-size: 0.85rem;
+      }
+
+      .action-btn:hover {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+      }
+
+      /* Empty state */
+      .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #999;
+      }
+
+      .empty-state i {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+      }
+
+      /* Modal */
+      .modal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+        padding: 2rem;
+      }
+
+      .modal.active {
+        display: flex;
+      }
+
+      .modal-content {
+        background: white;
+        border-radius: 8px;
+        max-width: 800px;
+        max-height: 90vh;
+        overflow: auto;
+        position: relative;
+      }
+
+      .modal-header {
+        padding: 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .modal-body {
+        padding: 1.5rem;
+      }
+
+      .close-modal {
+        background: none;
+        border: none;
+        font-size: 1.5rem;
+        cursor: pointer;
+        color: #999;
+        transition: color 0.2s;
+      }
+
+      .close-modal:hover {
+        color: var(--text-color);
+      }
+
+      .preview-container {
+        text-align: center;
+      }
+
+      .preview-container img {
+        max-width: 100%;
+        max-height: 70vh;
+        border-radius: 4px;
+      }
+
+      .preview-container iframe {
+        width: 100%;
+        height: 70vh;
+        border: none;
+        border-radius: 4px;
+      }
+
+      /* Details table */
+      .details-table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      .details-table tr {
+        border-bottom: 1px solid var(--border-color);
+      }
+
+      .details-table td {
+        padding: 0.75rem;
+      }
+
+      .details-table td:first-child {
+        font-weight: 600;
+        width: 150px;
+      }
+
+      /* Loading spinner */
+      .loading {
+        text-align: center;
+        padding: 2rem;
+        color: #999;
+      }
+
+      .spinner {
+        border: 3px solid var(--border-color);
+        border-top: 3px solid var(--primary-color);
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 1rem;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Responsive */
+      @media (max-width: 768px) {
+        .header-content {
+          flex-direction: column;
+        }
+
+        .search-container {
+          max-width: 100%;
+        }
+
+        .file-item-list {
+          grid-template-columns: 1fr;
+          gap: 0.5rem;
+        }
+
+        .file-actions {
+          justify-content: flex-start;
+        }
+
+        .file-grid {
+          grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        }
+
+        .toolbar {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+      }
+
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Header -->
+    <div class="header">
+      <div class="header-content">
+        <div class="logo">
+          <i class="fas fa-server"></i>
+          <span>File Server</span>
+        </div>
+
+        <div class="search-container">
+          <input
+            type="text"
+            class="search-box"
+            id="searchInput"
+            placeholder="Search files and folders..."
+          />
+          <i class="fas fa-search search-icon"></i>
+        </div>
+
+        <div class="controls">
+          <button class="btn" id="gridViewBtn" title="Grid view">
+            <i class="fas fa-th"></i>
+          </button>
+          <button class="btn active" id="listViewBtn" title="List view">
+            <i class="fas fa-list"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+      <!-- Breadcrumb -->
+      <div class="breadcrumb">
+        <i class="fas fa-home"></i>
+        <a href="/">Home</a>
+        {% if breadcrumbs %} {% for crumb in breadcrumbs %}
+        <span class="breadcrumb-separator">/</span>
+        <a href="/browse/{{ crumb.path }}">{{ crumb.name }}</a>
+        {% endfor %} {% endif %}
+      </div>
+
+      <!-- Toolbar -->
+      <div class="toolbar">
+        <div class="sort-controls">
+          <label for="sortBy">Sort by:</label>
+          <select id="sortBy">
+            <option value="name-asc">Name (A-Z)</option>
+            <option value="name-desc">Name (Z-A)</option>
+            <option value="date-desc">Date (Newest)</option>
+            <option value="date-asc">Date (Oldest)</option>
+            <option value="size-desc">Size (Largest)</option>
+            <option value="size-asc">Size (Smallest)</option>
+            <option value="type">Type</option>
+          </select>
+        </div>
+
+        <div class="file-count">
+          <strong id="itemCount">{{ items|length }}</strong> items
+        </div>
+      </div>
+
+      <!-- File Container -->
+      <div class="file-container">
+        <!-- List View (default) -->
+        <div class="file-list" id="fileList">
+          {% if items %} {% for item in items %}
+          <div
+            class="file-item-list"
+            data-name="{{ item.name }}"
+            data-is-dir="{{ item.is_dir|lower }}"
+            data-size="{{ item.size }}"
+            data-modified="{{ item.modified }}"
+            data-type="{{ item.mime_type }}"
+            onclick="handleItemClick('{{ current_path }}', '{{ item.name }}', {{ item.is_dir|lower }})"
+          >
+            <div class="file-info">
+              <i
+                class="fas {{ item.icon }} file-icon {% if item.is_dir %}folder{% endif %}"
+              ></i>
+              <span class="file-name">{{ item.name }}</span>
+            </div>
+            <div class="file-meta">{{ item.size_human }}</div>
+            <div class="file-meta">{{ item.modified_human }}</div>
+            <div class="file-actions" onclick="event.stopPropagation()">
+              {% if not item.is_dir %}
+              <button
+                class="action-btn"
+                onclick="downloadFile('{{ current_path }}', '{{ item.name }}')"
+                title="Download"
+              >
+                <i class="fas fa-download"></i>
+              </button>
+              <button
+                class="action-btn"
+                onclick="previewFile('{{ current_path }}', '{{ item.name }}', '{{ item.mime_type }}')"
+                title="Preview"
+              >
+                <i class="fas fa-eye"></i>
+              </button>
+              {% endif %}
+              <button
+                class="action-btn"
+                onclick="showDetails('{{ current_path }}', '{{ item.name }}')"
+                title="Details"
+              >
+                <i class="fas fa-info-circle"></i>
+              </button>
+            </div>
+          </div>
+          {% endfor %} {% else %}
+          <div class="empty-state">
+            <i class="fas fa-folder-open"></i>
+            <p>This folder is empty</p>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Grid View -->
+        <div class="file-grid hidden" id="fileGrid">
+          {% if items %} {% for item in items %}
+          <div
+            class="file-item-grid"
+            data-name="{{ item.name }}"
+            data-is-dir="{{ item.is_dir|lower }}"
+            data-size="{{ item.size }}"
+            data-modified="{{ item.modified }}"
+            data-type="{{ item.mime_type }}"
+            onclick="handleItemClick('{{ current_path }}', '{{ item.name }}', {{ item.is_dir|lower }})"
+          >
+            <i
+              class="fas {{ item.icon }} file-icon-large {% if item.is_dir %}folder{% endif %}"
+            ></i>
+            <div class="file-name">{{ item.name }}</div>
+            <div class="file-meta">{{ item.size_human }}</div>
+            <div class="file-meta">{{ item.modified_human }}</div>
+          </div>
+          {% endfor %} {% else %}
+          <div class="empty-state">
+            <i class="fas fa-folder-open"></i>
+            <p>This folder is empty</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Preview Modal -->
+    <div class="modal" id="previewModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="previewTitle">Preview</h3>
+          <button class="close-modal" onclick="closeModal('previewModal')">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="preview-container" id="previewContent">
+            <div class="loading">
+              <div class="spinner"></div>
+              Loading...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Details Modal -->
+    <div class="modal" id="detailsModal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 id="detailsTitle">File Details</h3>
+          <button class="close-modal" onclick="closeModal('detailsModal')">
+            &times;
+          </button>
+        </div>
+        <div class="modal-body">
+          <table class="details-table" id="detailsContent">
+            <tr>
+              <td colspan="2">
+                <div class="loading">
+                  <div class="spinner"></div>
+                  Loading...
+                </div>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+      let currentView = "list";
+      let allItems = [];
+
+      // Initialize
+      document.addEventListener("DOMContentLoaded", function () {
+        // Store all items for filtering
+        allItems = Array.from(document.querySelectorAll("[data-name]"));
+
+        // Set up event listeners
+        document
+          .getElementById("searchInput")
+          .addEventListener("input", handleSearch);
+        document
+          .getElementById("sortBy")
+          .addEventListener("change", handleSort);
+        document
+          .getElementById("gridViewBtn")
+          .addEventListener("click", () => switchView("grid"));
+        document
+          .getElementById("listViewBtn")
+          .addEventListener("click", () => switchView("list"));
+      });
+
+      // Handle item click (navigate or download)
+      function handleItemClick(currentPath, itemName, isDir) {
+        const newPath = currentPath ? `${currentPath}/${itemName}` : itemName;
+
+        if (isDir) {
+          window.location.href = `/browse/${newPath}`;
+        } else {
+          window.location.href = `/download/${newPath}`;
+        }
+      }
+
+      // Download file
+      function downloadFile(currentPath, fileName) {
+        const filePath = currentPath ? `${currentPath}/${fileName}` : fileName;
+        window.location.href = `/download/${filePath}`;
+      }
+
+      // Preview file
+      function previewFile(currentPath, fileName, mimeType) {
+        const filePath = currentPath ? `${currentPath}/${fileName}` : fileName;
+        const modal = document.getElementById("previewModal");
+        const content = document.getElementById("previewContent");
+        const title = document.getElementById("previewTitle");
+
+        title.textContent = fileName;
+        modal.classList.add("active");
+
+        // Show loading
+        content.innerHTML =
+          '<div class="loading"><div class="spinner"></div>Loading...</div>';
+
+        // Determine preview type
+        if (mimeType.startsWith("image/")) {
+          content.innerHTML = `<img src="/preview/${filePath}" alt="${fileName}">`;
+        } else if (mimeType === "application/pdf") {
+          content.innerHTML = `<iframe src="/preview/${filePath}"></iframe>`;
+        } else if (
+          mimeType.startsWith("text/") ||
+          mimeType === "application/json"
+        ) {
+          fetch(`/preview/${filePath}`)
+            .then((response) => response.text())
+            .then((text) => {
+              content.innerHTML = `<pre style="text-align: left; max-height: 70vh; overflow: auto; background: #f5f5f5; padding: 1rem; border-radius: 4px;">${escapeHtml(
+                text
+              )}</pre>`;
+            })
+            .catch((error) => {
+              content.innerHTML = `<p>Error loading preview: ${error.message}</p>`;
+            });
+        } else if (mimeType.startsWith("video/")) {
+          content.innerHTML = `<video controls style="max-width: 100%; max-height: 70vh;"><source src="/preview/${filePath}" type="${mimeType}"></video>`;
+        } else if (mimeType.startsWith("audio/")) {
+          content.innerHTML = `<audio controls style="width: 100%;"><source src="/preview/${filePath}" type="${mimeType}"></audio>`;
+        } else {
+          content.innerHTML =
+            "<p>Preview not available for this file type.</p>";
+        }
+      }
+
+      // Show file details
+      function showDetails(currentPath, fileName) {
+        const filePath = currentPath ? `${currentPath}/${fileName}` : fileName;
+        const modal = document.getElementById("detailsModal");
+        const content = document.getElementById("detailsContent");
+        const title = document.getElementById("detailsTitle");
+
+        title.textContent = `Details: ${fileName}`;
+        modal.classList.add("active");
+
+        // Show loading
+        content.innerHTML =
+          '<tr><td colspan="2"><div class="loading"><div class="spinner"></div>Loading...</div></td></tr>';
+
+        // Fetch details
+        fetch(`/details/${filePath}`)
+          .then((response) => response.json())
+          .then((data) => {
+            let html = `
+                        <tr><td>Name</td><td>${data.name}</td></tr>
+                        <tr><td>Type</td><td>${
+                          data.is_dir ? "Folder" : "File"
+                        }</td></tr>
+                        <tr><td>Size</td><td>${data.size_human}</td></tr>
+                        <tr><td>Modified</td><td>${data.modified_date}</td></tr>
+                    `;
+
+            if (!data.is_dir) {
+              html += `<tr><td>MIME Type</td><td>${data.mime_type}</td></tr>`;
+            }
+
+            content.innerHTML = html;
+          })
+          .catch((error) => {
+            content.innerHTML = `<tr><td colspan="2">Error loading details: ${error.message}</td></tr>`;
+          });
+      }
+
+      // Close modal
+      function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove("active");
+      }
+
+      // Close modal on outside click
+      document.querySelectorAll(".modal").forEach((modal) => {
+        modal.addEventListener("click", function (e) {
+          if (e.target === this) {
+            this.classList.remove("active");
+          }
+        });
+      });
+
+      // Switch view
+      function switchView(view) {
+        currentView = view;
+        const gridView = document.getElementById("fileGrid");
+        const listView = document.getElementById("fileList");
+        const gridBtn = document.getElementById("gridViewBtn");
+        const listBtn = document.getElementById("listViewBtn");
+
+        if (view === "grid") {
+          gridView.classList.remove("hidden");
+          listView.classList.add("hidden");
+          gridBtn.classList.add("active");
+          listBtn.classList.remove("active");
+        } else {
+          gridView.classList.add("hidden");
+          listView.classList.remove("hidden");
+          gridBtn.classList.remove("active");
+          listBtn.classList.add("active");
+        }
+      }
+
+      // Search functionality
+      function handleSearch(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        let visibleCount = 0;
+
+        allItems.forEach((item) => {
+          const name = item.dataset.name.toLowerCase();
+          if (name.includes(searchTerm)) {
+            item.style.display = "";
+            visibleCount++;
+          } else {
+            item.style.display = "none";
+          }
+        });
+
+        document.getElementById("itemCount").textContent = visibleCount;
+      }
+
+      // Sort functionality
+      function handleSort(e) {
+        const sortValue = e.target.value;
+        const [sortBy, order] = sortValue.split("-");
+
+        const items = [...allItems];
+
+        items.sort((a, b) => {
+          // Folders first
+          const aIsDir = a.dataset.isDir === "true";
+          const bIsDir = b.dataset.isDir === "true";
+
+          if (aIsDir && !bIsDir) return -1;
+          if (!aIsDir && bIsDir) return 1;
+
+          // Then sort by selected criteria
+          let comparison = 0;
+
+          switch (sortBy) {
+            case "name":
+              comparison = a.dataset.name.localeCompare(b.dataset.name);
+              break;
+            case "date":
+              comparison =
+                parseFloat(a.dataset.modified) - parseFloat(b.dataset.modified);
+              break;
+            case "size":
+              comparison =
+                parseFloat(a.dataset.size) - parseFloat(b.dataset.size);
+              break;
+            case "type":
+              comparison = a.dataset.type.localeCompare(b.dataset.type);
+              break;
+          }
+
+          return order === "desc" ? -comparison : comparison;
+        });
+
+        // Re-append items in sorted order
+        const listContainer = document.getElementById("fileList");
+        const gridContainer = document.getElementById("fileGrid");
+
+        items.forEach((item) => {
+          if (item.classList.contains("file-item-list")) {
+            listContainer.appendChild(item);
+          } else {
+            gridContainer.appendChild(item);
+          }
+        });
+      }
+
+      // Utility function to escape HTML
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", function (e) {
+        // Escape to close modals
+        if (e.key === "Escape") {
+          document.querySelectorAll(".modal").forEach((modal) => {
+            modal.classList.remove("active");
+          });
+        }
+
+        // Ctrl/Cmd + F to focus search
+        if ((e.ctrlKey || e.metaKey) && e.key === "f") {
+          e.preventDefault();
+          document.getElementById("searchInput").focus();
+        }
+      });
+    </script>
+  </body>
+</html>
