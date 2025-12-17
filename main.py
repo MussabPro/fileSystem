@@ -8,12 +8,13 @@ import mimetypes
 from datetime import datetime
 from pathlib import Path
 import humanize
+import socket
 
 # ============================================
 # CONFIGURATION - SET YOUR FOLDER PATH HERE
 # ============================================
 # Default: User's Documents folder
-FOLDER_PATH = os.path.expanduser("/Users/Mussab/Downloads")
+FOLDER_PATH = os.path.expanduser("/Users/Mussab/Desktop")
 # Examples:
 # Windows: FOLDER_PATH = "C:/Users/Mussab/Documents"
 # macOS: FOLDER_PATH = "/Users/Mussab/Documents"
@@ -252,17 +253,16 @@ def details(filepath):
 
 
 if __name__ == '__main__':
+
+    # Get local IP address
+    hostname = socket.gethostname()
+    local_ip = socket.gethostbyname(hostname)
     print("=" * 60)
     print("Flask File Server")
     print("=" * 60)
     print(f"Serving folder: {FOLDER_PATH}")
-    print(f"Server starting on: http://0.0.0.0:5000")
-    print("\nAccess from other devices using your local IP:")
-    print("Example: http://192.168.1.X:5000")
-    print("\nTo find your local IP:")
-    print("  macOS/Linux: ifconfig | grep 'inet '")
-    print("  Windows: ipconfig")
+    print(f"Server starting on: http://{local_ip}:8000")
+    print(f"\nAccess from other devices using: http://{local_ip}:8000")
     print("=" * 60)
-
     # Run server on all network interfaces
     app.run(host='0.0.0.0', port=8000, debug=True)
